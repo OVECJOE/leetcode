@@ -1,4 +1,4 @@
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 import random
 import math
 
@@ -48,6 +48,47 @@ class Matrix:
     @property
     def diag_size(self) -> int:
         return min(self.n_rows, self.n_cols)
+    
+    @property
+    def determinant(self) -> Optional[int]:
+        if not self.is_quadratic():
+            return None
+        
+        if self.n_rows == 2:
+            main_diag = self.get_elem(1, 1) * self.get_elem(2, 2)
+            secondary_diag = self.get_elem(1, 2) * self.get_elem(2, 1)
+            return main_diag - secondary_diag
+        
+        # Using Gaussian Elimination for determinants:
+        # https://en.wikipedia.org/wiki/Leibniz_formula_for_determinants
+        n, sign = self.n_rows, 1
+        dupl_version = self.duplicate()
+
+        for i in range(n):
+            # Find the pivot
+            pivot_row = max(range(i, n), key=lambda r: abs(dupl_version.get_elem(r + 1, i + 1)))
+            if dupl_version.get_elem(pivot_row + 1, i + 1) == 0:
+                return 0
+            
+            # Swap rows if necessary
+            if pivot_row != i:
+                dupl_version.swap_rows(i, pivot_row)
+                sign *= -1
+            
+            # Eliminate below
+            for j in range(i + 1, n):
+                factor = dupl_version.get_elem(j + 1, i + 1) / dupl_version.get_elem(i + 1, i + 1)
+                for k in range(i, n):
+                    dupl_version.set_elem(
+                        j + 1,
+                        k + 1,
+                        dupl_version.get_elem(j + 1, k + 1) - factor * dupl_version.get_elem(i + 1, k + 1)
+                    )
+
+        d = sign
+        for i in range(n):
+            d *= dupl_version.get_elem(i + 1, i + 1)
+        return d
 
     def __get_value(self, row_idx, col_idx) -> int:
         if row_idx < 0 or col_idx < 0:
@@ -57,7 +98,7 @@ class Matrix:
             raise IndexError(f"Row index exceeds the row length of the ({self.dimension}) matrix")
         elif col_idx >= self.n_cols:
             raise IndexError(f"Column index exceeds the column length of the ({self.dimension}) matrix")
-        
+
         return self.__values[row_idx][col_idx]
     
     def __has_all_0s_outer_diag(self) -> bool:
@@ -117,9 +158,26 @@ class Matrix:
     
     def is_upper_triangular(self):
         return self.is_quadratic() and self.__has_all_0s_below_diag()
+    
+    def is_invertible(self):
+        return self.is_quadratic() and self.determinant != 0
 
-    def get_elem(self, i, j) -> int:
+    def get_elem(self, i: int, j: int) -> int:
         return self.__get_value(i - 1, j - 1)
+    
+    def set_elem(self, i: int, j: int, value: int) -> None:
+        if 1 > i > self.n_rows or 1 > j > self.n_cols:
+            raise IndexError("Row or column index out of range.")
+        row_as_list = list(self.__values[i - 1])
+        row_as_list[j - 1] = value
+        self.__values[i - 1] = tuple(row_as_list)
+    
+    def duplicate(self) -> 'Matrix':
+        m: List[Tuple[int]] = []
+        for i in range(1, self.n_rows + 1):
+            row = tuple(self.get_elem(i, j) for j in range(1, self.n_cols + 1))
+            m.append(row)
+        return Matrix(m)
 
     """
     The main diagonal of a matrix consists of the elements where the row index
@@ -150,3 +208,4 @@ print(A.is_diagonal())
 print(A.is_identity())
 print(A.is_lower_triangular())
 print(A.is_upper_triangular())
+print(A.determinant)
