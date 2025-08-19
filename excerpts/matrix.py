@@ -38,7 +38,7 @@ class Matrix:
         return self.__dim[1]
     
     @property
-    def dimension(self) -> str:
+    def type(self) -> str:
         return f"{self.n_rows} x {self.n_cols}"
     
     @property
@@ -53,12 +53,12 @@ class Matrix:
     def determinant(self) -> Optional[int]:
         if not self.is_quadratic():
             return None
-        
+
         if self.n_rows == 2:
             main_diag = self.get_elem(1, 1) * self.get_elem(2, 2)
             secondary_diag = self.get_elem(1, 2) * self.get_elem(2, 1)
             return main_diag - secondary_diag
-        
+
         # Using Gaussian Elimination for determinants:
         # https://en.wikipedia.org/wiki/Leibniz_formula_for_determinants
         n, sign = self.n_rows, 1
@@ -69,12 +69,12 @@ class Matrix:
             pivot_row = max(range(i, n), key=lambda r: abs(dupl_version.get_elem(r + 1, i + 1)))
             if dupl_version.get_elem(pivot_row + 1, i + 1) == 0:
                 return 0
-            
+
             # Swap rows if necessary
             if pivot_row != i:
                 dupl_version.swap_rows(i, pivot_row)
                 sign *= -1
-            
+
             # Eliminate below
             for j in range(i + 1, n):
                 factor = dupl_version.get_elem(j + 1, i + 1) / dupl_version.get_elem(i + 1, i + 1)
@@ -95,9 +95,9 @@ class Matrix:
             raise ValueError("Row or column index cannot be negative")
         
         if row_idx >= self.n_rows:
-            raise IndexError(f"Row index exceeds the row length of the ({self.dimension}) matrix")
+            raise IndexError(f"Row index exceeds the row length of the ({self.type}) matrix")
         elif col_idx >= self.n_cols:
-            raise IndexError(f"Column index exceeds the column length of the ({self.dimension}) matrix")
+            raise IndexError(f"Column index exceeds the column length of the ({self.type}) matrix")
 
         return self.__values[row_idx][col_idx]
     
@@ -171,6 +171,11 @@ class Matrix:
         row_as_list = list(self.__values[i - 1])
         row_as_list[j - 1] = value
         self.__values[i - 1] = tuple(row_as_list)
+
+    def swap_rows(self, row_1: int, row_2: int) -> None:
+        if 1 > row_1 > self.n_rows or 1 > row_2 > self.n_cols:
+            raise IndexError("Row index out of bounds.")
+        self.__values[row_1 - 1], self.__values[row_2 - 1] = self.__values[row_2 - 1], self.__values[row_1 - 1]
     
     def duplicate(self) -> 'Matrix':
         m: List[Tuple[int]] = []
@@ -199,13 +204,8 @@ class Matrix:
         return diag_values
 
 
-A = Matrix([(1, 0, 0), (0, 5, 0), (0, 0, -1)])
-# A = Matrix.random(5, 5, 0)
-print(A.values)
-print(A.dimension)
-print(A.is_quadratic())
-print(A.is_diagonal())
-print(A.is_identity())
-print(A.is_lower_triangular())
-print(A.is_upper_triangular())
-print(A.determinant)
+# A = Matrix([(1, 0, 0), (0, 5, 0), (0, 0, -1)])
+A = Matrix.random(4, 4)
+print(A.values, end="\n\n")
+print(f"Type: {A.type}")
+print(f"Determinant: {A.determinant:.2f}")
